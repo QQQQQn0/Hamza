@@ -353,12 +353,12 @@ async def telegram_done(c: CallbackQuery, state: FSMContext):
     if not chunks:
         await c.answer("أرسل رسالة أو نص من البوت أولاً.", show_alert=True)
         return
-    report = analyze_visible_content("\\n\\n".join(chunks))
+    report = analyze_visible_content("\n\n".join(chunks))
     username = data.get("target", "غير معروف")
     await state.clear()
     await c.message.answer(
-        f"📋 <b>التقرير التفصيلي للبوت @{username}</b>\\n\\n{report}"[:3900],
-        parse_mode="HTML", disable_web_page_preview=True
+        f"📋 التقرير التفصيلي للبوت @{username}\n\n{report}"[:3900],
+        disable_web_page_preview=True
     )
     await c.answer("اكتمل التحليل.")
 
