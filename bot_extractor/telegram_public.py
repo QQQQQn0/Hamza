@@ -147,7 +147,7 @@ def analyze_visible_content(content):
     for name, entries in categorized.items():
         if entries:
             found = True
-            output.append(f"\\n{name}:")
+            output.append(f"\n{name}:")
             output.extend(f"• {entry}" for entry in entries[:12])
     if not found:
         output.append("لم أجد كلمات كافية لتصنيف الميزات؛ أرسل نصوص قوائم أكثر.")
@@ -160,4 +160,4 @@ def analyze_visible_content(content):
         "• لا أعتبر الأوامر أو الأزرار غير الظاهرة موجودة أو غير موجودة دون دليل.",
         "• الصور لا تُحلّل حالياً؛ أرسل نص الرسالة أو انسخ أسماء الأزرار."
     ]
-    return "\\n".join(output)[:3400]
+    return "\n".join(output)[:3400]
