@@ -9,6 +9,7 @@ from dotenv import load_dotenv
 from bot_extractor.github_api import GitHubClient, GitHubError
 from bot_extractor.analyzer import inspect_zip
 from bot_extractor.telegram_public import inspect_public_bot
+from bot_extractor.database import UserDatabase
 
 BASE = Path(__file__).resolve().parent
 load_dotenv(BASE / ".env")
@@ -26,6 +27,7 @@ log = logging.getLogger("extractor")
 bot = Bot(TOKEN)
 dp = Dispatcher()
 gh = GitHubClient(os.getenv("GITHUB_TOKEN", "").strip())
+database = UserDatabase(BASE / "data" / "extractor.sqlite3")
 
 class InputState(StatesGroup):
     search = State()
@@ -118,6 +120,7 @@ def developer_panel():
     status = "مفعّل" if force_sub["enabled"] else "معطّل"
     return InlineKeyboardMarkup(inline_keyboard=[
         [btn("إضافة قناة", "fs_add", "success"), btn("قائمة القنوات", "fs_list", "success")],
+        [btn("إحصائيات المستخدمين والفحوصات", "dev_stats", "success")],
         [btn("تعطيل الاشتراك" if force_sub["enabled"] else "تفعيل الاشتراك", "fs_toggle", "danger" if force_sub["enabled"] else "success")],
         [btn("رجوع للقائمة", "back_menu", "success")]
     ])
@@ -125,6 +128,7 @@ def developer_panel():
 @dp.message(CommandStart())
 async def start(m: Message, state: FSMContext):
     await state.clear()
+    database.register(m.from_user)
     if not await require_subscription_message(m):
         return
     await send_welcome(m)
@@ -146,6 +150,17 @@ async def devpanel(c: CallbackQuery):
     status = "مفعّل" if force_sub["enabled"] else "معطّل"
     await c.message.answer(f"⚙️ لوحة المطوّر\nحالة الاشتراك الإجباري: {status}\nعدد القنوات: {len(force_sub['channels'])}",
                            reply_markup=developer_panel())
+    await c.answer()
+
+@dp.callback_query(F.data == "dev_stats")
+async def dev_stats(c: CallbackQuery):
+    if c.from_user.id not in OWNER_IDS:
+        await c.answer("هذه الإحصائيات للمطوّر فقط.", show_alert=True)
+        return
+    users, active, scans, kinds = database.stats()
+    labels = {"github_search":"بحث GitHub","repository":"فحص مستودع","telegram_public":"استكشاف بوت","zip":"فحص ZIP"}
+    details = "\\n".join(f"• {labels.get(kind, kind)}: {count}" for kind,count in kinds) or "لا توجد فحوصات بعد."
+    await c.message.answer(f"📊 إحصائيات المطوّر\\nالمستخدمون المسجلون: {users}\\nالنشطون آخر 7 أيام: {active}\\nإجمالي الفحوصات: {scans}\\n\\n{details}")
     await c.answer()
 
 @dp.callback_query(F.data == "fs_toggle")
@@ -272,6 +287,7 @@ async def search(m: Message, state: FSMContext):
     if not await require_subscription_message(m):
         return
     q = (m.text or "").strip()
+    database.record_scan(m.from_user, "github_search")
     await state.clear()
     try:
         items = await gh.search_repositories(q)
@@ -290,6 +306,7 @@ async def repository(m: Message, state: FSMContext):
     if not await require_subscription_message(m):
         return
     name = (m.text or "").strip()
+    database.record_scan(m.from_user, "repository")
     await state.clear()
     try:
         await m.answer((await gh.inspect_repository(name))[:3900], disable_web_page_preview=True)
@@ -301,6 +318,7 @@ async def telegram_info(m: Message, state: FSMContext):
     if not await require_subscription_message(m):
         return
     value = (m.text or "").strip()
+    database.record_scan(m.from_user, "telegram_public")
     await state.clear()
     status = await m.answer("⏳ أفحص صفحة البوت العامة وأجمع المعلومات المنشورة...")
     report = await inspect_public_bot(value)
@@ -317,6 +335,7 @@ async def zip_upload(m: Message):
     if doc.file_size and doc.file_size > MAX_ZIP_MB * 1024 * 1024:
         await m.answer("حجم الملف أكبر من الحد المسموح.")
         return
+    database.record_scan(m.from_user, "zip")
     dest = WORK / f"upload_{m.from_user.id}_{doc.file_unique_id}.zip"
     try:
         await bot.download(doc, destination=dest)
