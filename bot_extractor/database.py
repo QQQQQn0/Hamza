@@ -52,6 +52,6 @@ class UserDatabase:
         with self._connect() as con:
             users=con.execute("SELECT COUNT(*) FROM users").fetchone()[0]
             scans=con.execute("SELECT COUNT(*) FROM scans").fetchone()[0]
-            active=con.execute("SELECT COUNT(*) FROM users WHERE last_seen >= datetime('now','-7 days')").fetchone()[0]
+            active=con.execute("SELECT COUNT(*) FROM users WHERE last_seen >= strftime('%Y-%m-%dT%H:%M:%S', 'now', '-7 days')").fetchone()[0]
             kinds=con.execute("SELECT kind,COUNT(*) FROM scans GROUP BY kind ORDER BY COUNT(*) DESC").fetchall()
             return users,active,scans,kinds
