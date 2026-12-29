@@ -45,7 +45,7 @@ force_sub = load_force_sub()
 def save_force_sub():
     FORCE_SUB_FILE.write_text(json.dumps(force_sub, ensure_ascii=False, indent=2), encoding="utf-8")
 
-def btn(text, callback_data, style="primary", icon_id=None):
+def btn(text, callback_data, style="success", icon_id=None):
     kwargs = {"text": text, "callback_data": callback_data, "style": style}
     if icon_id:
         kwargs["icon_custom_emoji_id"] = icon_id
@@ -53,11 +53,11 @@ def btn(text, callback_data, style="primary", icon_id=None):
 
 def menu(user_id=None):
     rows = [
-        [btn("البحث عن مشاريع", "search", "primary", "5231012545799666522"),
-         btn("فحص مستودع GitHub", "repo", "primary", "5282843764451195532")],
-        [btn("فحص ملف ZIP", "zip", "primary", "5305265301917549162"),
-         btn("معلومات بوت تيليگرام", "telegram", "primary", "5443038326535759644")],
-        [btn("إدارة الاستضافة", "hosting", "primary", "5341715473882955310")]
+        [btn("البحث عن مشاريع", "search", "success", "5231012545799666522"),
+         btn("فحص مستودع GitHub", "repo", "success", "5282843764451195532")],
+        [btn("فحص ملف ZIP", "zip", "success", "5305265301917549162"),
+         btn("معلومات بوت تيليگرام", "telegram", "success", "5443038326535759644")],
+        [btn("إدارة الاستضافة", "hosting", "success", "5341715473882955310")]
     ]
     if user_id in OWNER_IDS:
         rows.append([btn("لوحة المطوّر", "devpanel", "success")])
@@ -68,7 +68,7 @@ def force_sub_keyboard():
     for i, channel in enumerate(force_sub["channels"]):
         url = channel.get("url")
         if url:
-            rows.append([InlineKeyboardButton(text=f"اشترك في {channel.get('title') or 'القناة'}", url=url)])
+            rows.append([InlineKeyboardButton(text=f"اشترك في {channel.get('title') or 'القناة'}", url=url, style="success")])
     rows.append([btn("تحقّق من الاشتراك", "sub_check", "success")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
@@ -116,9 +116,9 @@ async def send_welcome(message: Message):
 def developer_panel():
     status = "مفعّل" if force_sub["enabled"] else "معطّل"
     return InlineKeyboardMarkup(inline_keyboard=[
-        [btn("إضافة قناة", "fs_add", "success"), btn("قائمة القنوات", "fs_list", "primary")],
+        [btn("إضافة قناة", "fs_add", "success"), btn("قائمة القنوات", "fs_list", "success")],
         [btn("تعطيل الاشتراك" if force_sub["enabled"] else "تفعيل الاشتراك", "fs_toggle", "danger" if force_sub["enabled"] else "success")],
-        [btn("رجوع للقائمة", "back_menu", "primary")]
+        [btn("رجوع للقائمة", "back_menu", "success")]
     ])
 
 @dp.message(CommandStart())
@@ -218,7 +218,7 @@ async def fs_list(c: CallbackQuery):
         rows = []
         for channel in force_sub["channels"]:
             rows.append([btn(f"حذف: {channel.get('title', 'قناة')}"[:60], f"fs_del:{channel['chat_id']}", "danger")])
-        rows.append([btn("رجوع", "devpanel", "primary")])
+        rows.append([btn("رجوع", "devpanel", "success")])
         await c.message.answer("قنوات الاشتراك الإجباري:", reply_markup=InlineKeyboardMarkup(inline_keyboard=rows))
     await c.answer()
 
