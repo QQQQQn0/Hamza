@@ -9,12 +9,13 @@ from dotenv import load_dotenv
 from bot_extractor.github_api import GitHubClient, GitHubError
 from bot_extractor.analyzer import inspect_zip
 
-load_dotenv()
+load_dotenv(Path(__file__).with_name(".env"))
 TOKEN=os.getenv("BOT_TOKEN","").strip()
 if not TOKEN: raise RuntimeError("ضع BOT_TOKEN داخل ملف .env")
 OWNER_IDS={int(x) for x in os.getenv("OWNER_IDS","").replace(" ","").split(",") if x.isdigit()}
 MAX_ZIP_MB=int(os.getenv("MAX_ZIP_MB","15"))
 WORK=Path(os.getenv("WORK_DIR","work")).resolve(); WORK.mkdir(parents=True,exist_ok=True)
+WELCOME_VIDEO="https://files.catbox.moe/xvxan0.mp4"
 logging.basicConfig(level=logging.INFO)
 log=logging.getLogger("extractor")
 bot=Bot(TOKEN); dp=Dispatcher(); gh=GitHubClient(os.getenv("GITHUB_TOKEN","").strip())
@@ -24,18 +25,32 @@ class InputState(StatesGroup):
     repository=State()
     telegram=State()
 
+# 3MH TECHNOLOGIES | t.me/j49_c | 3mh.pages.dev
+def btn(text, callback_data, style, icon_id):
+    return InlineKeyboardButton(text=text, callback_data=callback_data,
+                                style=style, icon_custom_emoji_id=icon_id)
+
 def menu():
     return InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="البحث عن مشاريع",callback_data="search")],
-        [InlineKeyboardButton(text="فحص مستودع GitHub",callback_data="repo")],
-        [InlineKeyboardButton(text="فحص ملف ZIP",callback_data="zip")],
-        [InlineKeyboardButton(text="معلومات بوت تيليگرام",callback_data="telegram")],
-        [InlineKeyboardButton(text="إدارة الاستضافة",callback_data="hosting")]])
+        [btn("البحث عن مشاريع", "search", "primary", "5231012545799666522")],
+        [btn("فحص مستودع GitHub", "repo", "primary", "5282843764451195532")],
+        [btn("فحص ملف ZIP", "zip", "primary", "5305265301917549162")],
+        [btn("معلومات بوت تيليگرام", "telegram", "primary", "5443038326535759644")],
+        [btn("إدارة الاستضافة", "hosting", "primary", "5341715473882955310")]])
 
 @dp.message(CommandStart())
 async def start(m:Message,state:FSMContext):
     await state.clear()
-    await m.answer("【 Bot Extractor Pro 】\n\nأداة للبحث عن مشاريع تيليگرام المفتوحة المصدر وفحص مستودعات GitHub وتحليل ملفات ZIP دون تشغيلها.\n\nاختر الخدمة:",reply_markup=menu())
+    caption = ("<b>Bot Extractor Pro</b>\\n\\n"
+               "أداة للبحث عن مشاريع تيليگرام مفتوحة المصدر وفحص مستودعات GitHub "
+               "وتحليل ملفات ZIP دون تشغيلها.\\n\\n"
+               "اختر الخدمة المطلوبة من الأزرار بالأسفل.")
+    try:
+        await m.answer_video(video=WELCOME_VIDEO, caption=caption,
+                             parse_mode="HTML", reply_markup=menu())
+    except Exception:
+        log.exception("Welcome video send failed; using text fallback")
+        await m.answer(caption, parse_mode="HTML", reply_markup=menu())
 
 @dp.callback_query(F.data.in_({"search","repo","zip","telegram"}))
 async def choose(c:CallbackQuery,state:FSMContext):
