@@ -117,3 +117,47 @@ async def inspect_public_bot(value):
     if image:
         lines.insert(4, f"صورة الصفحة: {image}")
     return "\n".join(lines)[:3900]
+
+
+def analyze_visible_content(content):
+    """Summarize only text explicitly supplied by the user from a public bot conversation."""
+    content = (content or "")[:20000]
+    commands = sorted(set(COMMAND_RE.findall(content)))
+    lines = [line.strip(" \\t-•") for line in content.splitlines() if line.strip()]
+    unique_lines = list(dict.fromkeys(lines))
+    groups = {
+        "الحماية والإدارة": ("حظر", "كتم", "طرد", "رفع", "تنزيل", "قفل", "فتح", "تحذير", "منع", "ادمن", "مشرف", "ban", "mute", "kick", "admin", "lock", "warn"),
+        "الترفيه والألعاب": ("لعبة", "لعب", "سؤال", "تحدي", "نكتة", "شعر", "اغنية", "game", "quiz", "fun", "joke"),
+        "المعلومات والملفات الشخصية": ("ايدي", "معلومات", "رتبة", "صورة", "ملف شخصي", "id", "info", "profile", "photo"),
+        "الخدمات والأدوات": ("بحث", "ترجمة", "طقس", "وقت", "رابط", "تحميل", "تحويل", "search", "translate", "download", "weather"),
+    }
+    categorized = {name: [] for name in groups}
+    for line in unique_lines:
+        lower = line.lower()
+        for name, keywords in groups.items():
+            if any(word in lower for word in keywords):
+                categorized[name].append(line[:180])
+    output = [
+        "الأوامر الصريحة التي ظهرت بالنص:",
+        *([f"/{cmd}" for cmd in commands] if commands else ["لم تظهر أوامر بصيغة /command."]),
+        "",
+        "تصنيف الميزات حسب النصوص المستلمة:"
+    ]
+    found = False
+    for name, entries in categorized.items():
+        if entries:
+            found = True
+            output.append(f"\\n{name}:")
+            output.extend(f"• {entry}" for entry in entries[:12])
+    if not found:
+        output.append("لم أجد كلمات كافية لتصنيف الميزات؛ أرسل نصوص قوائم أكثر.")
+    output += [
+        "",
+        f"عدد الأسطر النصية المستلمة: {len(unique_lines)}",
+        "",
+        "حدود الدقة:",
+        "• هذا تحليل للنصوص التي أرسلتها أنت فقط، وليس كشفاً تلقائياً لكل وظائف البوت.",
+        "• لا أعتبر الأوامر أو الأزرار غير الظاهرة موجودة أو غير موجودة دون دليل.",
+        "• الصور لا تُحلّل حالياً؛ أرسل نص الرسالة أو انسخ أسماء الأزرار."
+    ]
+    return "\\n".join(output)[:3400]
