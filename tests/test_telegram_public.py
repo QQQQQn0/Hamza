@@ -18,3 +18,13 @@ def test_extract_public_metadata():
     assert title == "Demo Bot"
     assert description == "Use /start and /help"
     assert image == ""
+
+
+from bot_extractor.telegram_public import analyze_visible_content
+
+def test_analyze_visible_content_extracts_commands_and_categories():
+    report = analyze_visible_content("استخدم /start\\nقفل الروابط\\nلعبة سؤال وجواب\\nايدي العضو")
+    assert "/start" in report
+    assert "الحماية والإدارة" in report
+    assert "الترفيه والألعاب" in report
+    assert "المعلومات والملفات الشخصية" in report
