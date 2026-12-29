@@ -41,9 +41,9 @@ def menu():
 @dp.message(CommandStart())
 async def start(m:Message,state:FSMContext):
     await state.clear()
-    caption = ("<b>Bot Extractor Pro</b>\\n\\n"
+    caption = ("<b>Bot Extractor Pro</b>\n\n"
                "أداة للبحث عن مشاريع تيليگرام مفتوحة المصدر وفحص مستودعات GitHub "
-               "وتحليل ملفات ZIP دون تشغيلها.\\n\\n"
+               "وتحليل ملفات ZIP دون تشغيلها.\n\n"
                "اختر الخدمة المطلوبة من الأزرار بالأسفل.")
     try:
         await m.answer_video(video=WELCOME_VIDEO, caption=caption,
