@@ -23,7 +23,7 @@ def test_extract_public_metadata():
 from bot_extractor.telegram_public import analyze_visible_content
 
 def test_analyze_visible_content_extracts_commands_and_categories():
-    report = analyze_visible_content("استخدم /start\\nقفل الروابط\\nلعبة سؤال وجواب\\nايدي العضو")
+    report = analyze_visible_content("استخدم /start\nقفل الروابط\nلعبة سؤال وجواب\nايدي العضو")
     assert "/start" in report
     assert "الحماية والإدارة" in report
     assert "الترفيه والألعاب" in report
