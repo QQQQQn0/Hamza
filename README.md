@@ -1,25 +1,23 @@
 # Bot Extractor Pro
-Arabic-first Telegram bot for public GitHub repository discovery and source inspection.
+بوت تيليگرام عربي للبحث عن مستودعات GitHub العامة وفحصها وتحليل ملفات ZIP دون تشغيلها.
 
-## Requirements
-- Python 3.11+
-- Telegram bot token from BotFather
-- GitHub token optional (recommended for higher API limits)
+## المتطلبات
+Python 3.11+، وتوكن بوت من BotFather. توكن GitHub اختياري.
 
-## Setup
-1. Copy `.env.example` to `.env` and fill in `BOT_TOKEN`.
-2. Install: `python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt`
-3. Run: `python main.py`
+## التشغيل
+1. انسخ `.env.example` إلى `.env`.
+2. أضف `BOT_TOKEN`، ويمكن تحديد `GITHUB_TOKEN` و`OWNER_IDS`.
+3. نفّذ `python -m pip install -r requirements.txt`.
+4. شغّل `python main.py`.
+5. الاختبارات: `pytest -q`.
 
-## Important hosting note
-This starter includes a local deployment-manager foundation and SSH/server preflight guidance. It does not execute arbitrary uploaded projects automatically. Before enabling deployments, configure an isolated runner (separate unprivileged OS user/container, resource limits, per-project directories, and secret handling). Never run untrusted ZIP contents as root.
+## الوظائف
+- بحث GitHub عن المستودعات العامة.
+- عرض معلومات المستودع واللغات وشجرة الملفات وREADME.
+- فحص ZIP واستخراج أسماء الملفات والأوامر ونصوص الأزرار المحتملة.
+- واجهة عربية بالأزرار.
 
-## Features
-- Arabic inline-button menu
-- Public GitHub repository search
-- Repository metadata/tree/language/README inspection
-- ZIP static inspection with archive path and size limits
-- Public Telegram username information only when Bot API permits
-- Local server preflight and project-management menu placeholders
+## الأمان والحدود
+لا يتم تشغيل ملفات ZIP. التحليل ثابت وتقريبي وقد لا يكتشف الأوامر الديناميكية. لا يمكن استخراج سورس بوت خاص أو قواعد بياناته أو قوائمه المخفية من اسم المستخدم وحده.
 
-Command detection is best-effort static analysis; dynamically registered commands may not be detected.
+النشر التلقائي لمشاريع خارجية غير مفعّل حتى إعداد مشغّل معزول بمستخدم محدود الصلاحيات وحدود موارد وفصل الأسرار. لا تشغّل ملفات مجهولة بصلاحيات root.
