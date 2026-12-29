@@ -190,7 +190,12 @@ async def fs_add_channel(m: Message, state: FSMContext):
         username = getattr(chat, "username", None)
         url = f"https://t.me/{username}" if username else getattr(chat, "invite_link", None)
         if not url:
-            await m.answer("ما حصلت رابط اشتراك للقناة. استخدم قناة عامة برابط @username.")
+            try:
+                url = await bot.export_chat_invite_link(chat.id)
+            except Exception:
+                url = None
+        if not url:
+            await m.answer("ما قدرت أحصل رابط دعوة للقناة. تأكد أن البوت مشرف وعنده صلاحية إنشاء روابط الدعوة.")
             await state.clear()
             return
         force_sub["channels"].append({"chat_id": chat.id, "title": chat.title or str(chat.id), "url": url})
