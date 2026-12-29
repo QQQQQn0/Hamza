@@ -8,6 +8,7 @@ from aiogram.types import Message, CallbackQuery, InlineKeyboardMarkup, InlineKe
 from dotenv import load_dotenv
 from bot_extractor.github_api import GitHubClient, GitHubError
 from bot_extractor.analyzer import inspect_zip
+from bot_extractor.telegram_public import inspect_public_bot
 
 BASE = Path(__file__).resolve().parent
 load_dotenv(BASE / ".env")
@@ -56,7 +57,7 @@ def menu(user_id=None):
         [btn("البحث عن مشاريع", "search", "success", "5231012545799666522"),
          btn("فحص مستودع GitHub", "repo", "success", "5282843764451195532")],
         [btn("فحص ملف ZIP", "zip", "success", "5305265301917549162"),
-         btn("معلومات بوت تيليگرام", "telegram", "success", "5443038326535759644")],
+         btn("استكشاف بوت تيليگرام", "telegram", "success", "5443038326535759644")],
         [btn("إدارة الاستضافة", "hosting", "success", "5341715473882955310")]
     ]
     if user_id in OWNER_IDS:
@@ -245,7 +246,7 @@ async def choose(c: CallbackQuery, state: FSMContext):
     states = {
         "search": (InputState.search, "أرسل وصف المشروع للبحث عنه في GitHub."),
         "repo": (InputState.repository, "أرسل اسم المستودع بصيغة owner/repository."),
-        "telegram": (InputState.telegram, "أرسل اسم المستخدم العام مثل @username."),
+        "telegram": (InputState.telegram, "أرسل رابط البوت مثل https://t.me/example_bot أو @username حتى أفحص معلوماته العامة."),
         "zip": (None, f"أرسل ملف ZIP. الحد الأقصى {MAX_ZIP_MB} MB.")
     }
     target, prompt = states[c.data]
@@ -299,12 +300,11 @@ async def repository(m: Message, state: FSMContext):
 async def telegram_info(m: Message, state: FSMContext):
     if not await require_subscription_message(m):
         return
+    value = (m.text or "").strip()
     await state.clear()
-    username = (m.text or "").strip().lstrip("@")
-    if not username or not username.replace("_", "").isalnum():
-        await m.answer("اسم المستخدم غير صالح.")
-        return
-    await m.answer(f"@{username}\nلا يمكن استخراج سورس بوت خاص أو قواعد بياناته أو قوائمه المخفية من اسم المستخدم وحده.")
+    status = await m.answer("⏳ أفحص صفحة البوت العامة وأجمع المعلومات المنشورة...")
+    report = await inspect_public_bot(value)
+    await status.edit_text(report, disable_web_page_preview=True)
 
 @dp.message(F.document)
 async def zip_upload(m: Message):
