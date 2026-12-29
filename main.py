@@ -8,7 +8,7 @@ from aiogram.types import Message, CallbackQuery, InlineKeyboardMarkup, InlineKe
 from dotenv import load_dotenv
 from bot_extractor.github_api import GitHubClient, GitHubError
 from bot_extractor.analyzer import inspect_zip
-from bot_extractor.telegram_public import inspect_public_bot
+from bot_extractor.telegram_public import inspect_public_bot, analyze_visible_content
 from bot_extractor.database import UserDatabase
 
 BASE = Path(__file__).resolve().parent
@@ -33,6 +33,7 @@ class InputState(StatesGroup):
     search = State()
     repository = State()
     telegram = State()
+    telegram_collect = State()
     add_channel = State()
 
 def load_force_sub():
@@ -323,6 +324,66 @@ async def telegram_info(m: Message, state: FSMContext):
     status = await m.answer("⏳ أفحص صفحة البوت العامة وأجمع المعلومات المنشورة...")
     report = await inspect_public_bot(value)
     await status.edit_text(report, disable_web_page_preview=True)
+    try:
+        from bot_extractor.telegram_public import parse_bot_reference
+        username = parse_bot_reference(value)
+    except ValueError:
+        return
+    await state.update_data(target=username, visible_parts=[])
+    await state.set_state(InputState.telegram_collect)
+    keyboard = InlineKeyboardMarkup(inline_keyboard=[
+        [btn("إنهاء التحليل وإصدار التقرير", "telegram_done", "success")],
+        [btn("إلغاء الفحص", "telegram_cancel", "danger")]
+    ])
+    await m.answer(
+        "📥 <b>المرحلة الثانية: تحليل المحتوى الظاهر</b>\n"
+        "افتح البوت المستهدف بنفسك وأرسل هنا رسائله أو انسخ نصوص القوائم والأزرار.\n"
+        "أرسل أكثر من رسالة إذا تحتاج، ثم اضغط «إنهاء التحليل».\n"
+        "مجرد اليوزر يكشف المعلومات العامة فقط، ولا يكشف القوائم الداخلية تلقائياً.",
+        parse_mode="HTML", reply_markup=keyboard
+    )
+
+@dp.callback_query(F.data == "telegram_done")
+async def telegram_done(c: CallbackQuery, state: FSMContext):
+    if await state.get_state() != InputState.telegram_collect.state:
+        await c.answer("ماكو فحص تفاعلي مفتوح.", show_alert=True)
+        return
+    data = await state.get_data()
+    chunks = data.get("visible_parts", [])
+    if not chunks:
+        await c.answer("أرسل رسالة أو نص من البوت أولاً.", show_alert=True)
+        return
+    report = analyze_visible_content("\\n\\n".join(chunks))
+    username = data.get("target", "غير معروف")
+    await state.clear()
+    await c.message.answer(
+        f"📋 <b>التقرير التفصيلي للبوت @{username}</b>\\n\\n{report}"[:3900],
+        parse_mode="HTML", disable_web_page_preview=True
+    )
+    await c.answer("اكتمل التحليل.")
+
+@dp.callback_query(F.data == "telegram_cancel")
+async def telegram_cancel(c: CallbackQuery, state: FSMContext):
+    await state.clear()
+    await c.message.answer("تم إلغاء الفحص التفاعلي.", reply_markup=menu(c.from_user.id))
+    await c.answer("تم الإلغاء.")
+
+@dp.message(InputState.telegram_collect)
+async def telegram_collect_message(m: Message, state: FSMContext):
+    if not await require_subscription_message(m):
+        return
+    text_part = (m.text or m.caption or "").strip()
+    if not text_part:
+        await m.answer("أرسل رسالة نصية من البوت أو انسخ نص القائمة. الصور وحدها حالياً ما تنقري.")
+        return
+    data = await state.get_data()
+    parts = data.get("visible_parts", [])
+    if len(parts) >= 30 or sum(len(x) for x in parts) + len(text_part) > 20000:
+        await m.answer("وصلنا الحد المسموح للمحتوى. اضغط إنهاء التحليل لإصدار التقرير.")
+        return
+    parts.append(text_part[:4000])
+    await state.update_data(visible_parts=parts)
+    await m.answer(f"تم استلام النص ({len(parts)}/30). أرسل نصوصاً إضافية أو اضغط إنهاء التحليل.")
 
 @dp.message(F.document)
 async def zip_upload(m: Message):
