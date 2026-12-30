@@ -1,16 +1,15 @@
 import asyncio, json, logging, os
 from pathlib import Path
 from aiogram import Bot, Dispatcher, F
-from aiogram.filters import Command, CommandObject, CommandStart
+from aiogram.filters import CommandStart
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
-from aiogram.types import Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton, FSInputFile
+from aiogram.types import Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton
 from dotenv import load_dotenv
 from bot_extractor.github_api import GitHubClient, GitHubError
 from bot_extractor.analyzer import inspect_zip
 from bot_extractor.telegram_public import inspect_public_bot, analyze_visible_content
 from bot_extractor.database import UserDatabase
-from bot_extractor.userbot import explore
 
 BASE = Path(__file__).resolve().parent
 load_dotenv(BASE / ".env")
@@ -135,29 +134,15 @@ async def start(m: Message, state: FSMContext):
         return
     await send_welcome(m)
 
-explore_lock = asyncio.Lock()
-
-@dp.message(Command("deep"))
-async def deep(m: Message, command: CommandObject, state: FSMContext):
-    # يستخدم حسابك الشخصي، لذلك للمالك فقط وبالخاص
+@dp.message(lambda message: (message.text or "").strip().startswith("/deep"))
+async def deep_disabled(m: Message):
     if m.from_user.id not in OWNER_IDS or m.chat.type != "private":
         await m.answer("هذا الأمر للمطوّر فقط.")
         return
-    await state.clear()
-    if not command.args:
-        await m.answer("اكتب: /deep @username_bot")
-        return
-    if explore_lock.locked():
-        await m.answer("أكو فحص شغال، انتظر يخلص.")
-        return
-    async with explore_lock:
-        await m.answer("⏳ أدوس ستارت وأستكشف البوت، ممكن ياخذ عدة دقائق...")
-        try:
-            for path in await explore(command.args, WORK / "reports"):
-                await m.answer_document(FSInputFile(path))
-        except Exception as e:
-            log.exception("Deep exploration failed")
-            await m.answer(f"تعذر الفحص: {e}")
+    await m.answer(
+        "الفحص العميق بالحساب الشخصي غير مفعّل. "
+        "استخدم فحص GitHub أو ZIP أو أرسل نصوص القوائم الظاهرة حتى أحللها."
+    )
 
 @dp.callback_query(F.data == "sub_check")
 async def sub_check(c: CallbackQuery, state: FSMContext):
