@@ -378,13 +378,44 @@ async def telegram_done(c: CallbackQuery, state: FSMContext):
     if not chunks:
         await c.answer("أرسل رسالة أو نص من البوت أولاً.", show_alert=True)
         return
-    report = analyze_visible_content("\n\n".join(chunks))
+    supplied_text = "\n\n".join(chunks)
+    report = analyze_visible_content(supplied_text)
     username = data.get("target", "غير معروف")
     await state.clear()
+
+    reports_dir = WORK / "reports"
+    reports_dir.mkdir(parents=True, exist_ok=True)
+    safe_username = "".join(ch for ch in username if ch.isalnum() or ch == "_")[:32] or "bot"
+    stem = f"telegram_{safe_username}_{c.from_user.id}"
+    md_path = reports_dir / f"{stem}.md"
+    json_path = reports_dir / f"{stem}.json"
+    markdown = (
+        f"# تقرير تحليل بوت تيليگرام: @{username}\\n\\n"
+        "## ملخص التحليل\\n\\n" + report +
+        "\\n\\n## النصوص التي زوّدنا بها المستخدم\\n\\n" +
+        "\\n\\n---\\n\\n".join(chunks) +
+        "\\n\\n> هذا التقرير مبني على النصوص الظاهرة التي أرسلها المستخدم، "
+        "ولا يدّعي كشف القوائم أو الوظائف المخفية."
+    )
+    payload = {
+        "username": username,
+        "source": "user_supplied_visible_text",
+        "text_parts": chunks,
+        "analysis": report,
+        "limitations": [
+            "Only user-supplied visible text was analyzed.",
+            "Hidden menus and unprovided bot behavior are not inferred.",
+            "No personal Telegram account session was used."
+        ]
+    }
+    md_path.write_text(markdown, encoding="utf-8")
+    json_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     await c.message.answer(
-        f"📋 التقرير التفصيلي للبوت @{username}\n\n{report}"[:3900],
+        f"📋 اكتمل تحليل @{username}. أرفقت تقرير Markdown وJSON.",
         disable_web_page_preview=True
     )
+    await c.message.answer_document(FSInputFile(md_path), caption="التقرير المقروء (Markdown)")
+    await c.message.answer_document(FSInputFile(json_path), caption="البيانات المنظمة (JSON)")
     await c.answer("اكتمل التحليل.")
 
 @dp.callback_query(F.data == "telegram_cancel")
