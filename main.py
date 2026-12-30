@@ -8,7 +8,8 @@ from aiogram.types import Message, CallbackQuery, InlineKeyboardMarkup, InlineKe
 from dotenv import load_dotenv
 from bot_extractor.github_api import GitHubClient, GitHubError
 from bot_extractor.analyzer import inspect_zip
-from bot_extractor.telegram_public import inspect_public_bot, analyze_visible_content\nfrom bot_extractor.reporting import build_report, render_markdown, render_html
+from bot_extractor.telegram_public import inspect_public_bot, analyze_visible_content
+from bot_extractor.reporting import build_report, render_markdown, render_html
 from bot_extractor.database import UserDatabase
 
 BASE = Path(__file__).resolve().parent
