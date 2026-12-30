@@ -4,11 +4,11 @@ from aiogram import Bot, Dispatcher, F
 from aiogram.filters import CommandStart
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
-from aiogram.types import Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton
+from aiogram.types import Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton, FSInputFile
 from dotenv import load_dotenv
 from bot_extractor.github_api import GitHubClient, GitHubError
 from bot_extractor.analyzer import inspect_zip
-from bot_extractor.telegram_public import inspect_public_bot, analyze_visible_content
+from bot_extractor.telegram_public import inspect_public_bot, analyze_visible_content\nfrom bot_extractor.reporting import build_report, render_markdown, render_html
 from bot_extractor.database import UserDatabase
 
 BASE = Path(__file__).resolve().parent
@@ -339,7 +339,7 @@ async def telegram_info(m: Message, state: FSMContext):
         username = parse_bot_reference(value)
     except ValueError:
         return
-    await state.update_data(target=username, visible_parts=[])
+    await state.update_data(target=username, visible_parts=[], page_report=report)
     await state.set_state(InputState.telegram_collect)
     keyboard = InlineKeyboardMarkup(inline_keyboard=[
         [btn("إنهاء التحليل وإصدار التقرير", "telegram_done", "success")],
@@ -363,45 +363,33 @@ async def telegram_done(c: CallbackQuery, state: FSMContext):
     if not chunks:
         await c.answer("أرسل رسالة أو نص من البوت أولاً.", show_alert=True)
         return
-    supplied_text = "\n\n".join(chunks)
-    report = analyze_visible_content(supplied_text)
     username = data.get("target", "غير معروف")
+    page_report = data.get("page_report", "")
     await state.clear()
 
+    payload = build_report(username, chunks, page_report)
+    markdown = render_markdown(payload)
+    html_report = render_html(payload)
     reports_dir = WORK / "reports"
     reports_dir.mkdir(parents=True, exist_ok=True)
     safe_username = "".join(ch for ch in username if ch.isalnum() or ch == "_")[:32] or "bot"
     stem = f"telegram_{safe_username}_{c.from_user.id}"
     md_path = reports_dir / f"{stem}.md"
     json_path = reports_dir / f"{stem}.json"
-    markdown = (
-        f"# تقرير تحليل بوت تيليگرام: @{username}\\n\\n"
-        "## ملخص التحليل\\n\\n" + report +
-        "\\n\\n## النصوص التي زوّدنا بها المستخدم\\n\\n" +
-        "\\n\\n---\\n\\n".join(chunks) +
-        "\\n\\n> هذا التقرير مبني على النصوص الظاهرة التي أرسلها المستخدم، "
-        "ولا يدّعي كشف القوائم أو الوظائف المخفية."
-    )
-    payload = {
-        "username": username,
-        "source": "user_supplied_visible_text",
-        "text_parts": chunks,
-        "analysis": report,
-        "limitations": [
-            "Only user-supplied visible text was analyzed.",
-            "Hidden menus and unprovided bot behavior are not inferred.",
-            "No personal Telegram account session was used."
-        ]
-    }
+    html_path = reports_dir / f"{stem}.html"
     md_path.write_text(markdown, encoding="utf-8")
     json_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    html_path.write_text(html_report, encoding="utf-8")
+
     await c.message.answer(
-        f"📋 اكتمل تحليل @{username}. أرفقت تقرير Markdown وJSON.",
+        f"📋 اكتمل تحليل @{username}. أرفقت التقارير بصيغ HTML وJSON وMarkdown.",
         disable_web_page_preview=True
     )
-    await c.message.answer_document(FSInputFile(md_path), caption="التقرير المقروء (Markdown)")
-    await c.message.answer_document(FSInputFile(json_path), caption="البيانات المنظمة (JSON)")
+    await c.message.answer_document(FSInputFile(html_path), caption="تقرير HTML بتصميم منسق")
+    await c.message.answer_document(FSInputFile(json_path), caption="البيانات المنظمة JSON")
+    await c.message.answer_document(FSInputFile(md_path), caption="التقرير المقروء Markdown")
     await c.answer("اكتمل التحليل.")
+
 
 @dp.callback_query(F.data == "telegram_cancel")
 async def telegram_cancel(c: CallbackQuery, state: FSMContext):
