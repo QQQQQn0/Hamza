@@ -3,11 +3,11 @@ from datetime import datetime, timezone
 
 
 def _unique_lines(text):
-    return list(dict.fromkeys(line.strip(" \\t-•") for line in (text or "").splitlines() if line.strip()))
+    return list(dict.fromkeys(line.strip(" \t-•") for line in (text or "").splitlines() if line.strip()))
 
 
 def build_report(username, text_parts, page_report=""):
-    lines = _unique_lines("\\n\\n".join(text_parts or []))
+    lines = _unique_lines("\n\n".join(text_parts or []))
     commands = sorted({word.strip(".,:;()[]") for line in lines for word in line.split() if word.startswith("/") and len(word) > 1})
     buttons = [line[:160] for line in lines if len(line) <= 160 and not line.startswith("/")][:120]
     groups = {
@@ -58,7 +58,7 @@ def render_markdown(data):
     for i, part in enumerate(data["raw_text_parts"], 1):
         out += [f"### المقطع {i}", part, ""]
     out += ["## حدود التقرير", *[f"- {x}" for x in data["limitations"]]]
-    return "\\n".join(out) + "\\n"
+    return "\n".join(out) + "\n"
 
 
 def render_html(data):
