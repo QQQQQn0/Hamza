@@ -342,6 +342,7 @@ async def telegram_info(m: Message, state: FSMContext):
     await state.update_data(target=username, visible_parts=[], page_report=report)
     await state.set_state(InputState.telegram_collect)
     keyboard = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="إضافة البوت إلى كروب", url=f"https://t.me/{username}?startgroup=true", style="success")],
         [btn("إنهاء التحليل وإصدار التقرير", "telegram_done", "success")],
         [btn("إلغاء الفحص", "telegram_cancel", "danger")]
     ])
