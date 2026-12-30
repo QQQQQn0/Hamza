@@ -171,8 +171,8 @@ async def dev_stats(c: CallbackQuery):
         return
     users, active, scans, kinds = database.stats()
     labels = {"github_search":"بحث GitHub","repository":"فحص مستودع","telegram_public":"استكشاف بوت","zip":"فحص ZIP"}
-    details = "\\n".join(f"• {labels.get(kind, kind)}: {count}" for kind,count in kinds) or "لا توجد فحوصات بعد."
-    await c.message.answer(f"📊 إحصائيات المطوّر\\nالمستخدمون المسجلون: {users}\\nالنشطون آخر 7 أيام: {active}\\nإجمالي الفحوصات: {scans}\\n\\n{details}")
+    details = "\n".join(f"• {labels.get(kind, kind)}: {count}" for kind,count in kinds) or "لا توجد فحوصات بعد."
+    await c.message.answer(f"📊 إحصائيات المطوّر\nالمستخدمون المسجلون: {users}\nالنشطون آخر 7 أيام: {active}\nإجمالي الفحوصات: {scans}\n\n{details}")
     await c.answer()
 
 @dp.callback_query(F.data == "fs_toggle")
